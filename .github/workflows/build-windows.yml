@@ -22,5 +22,6 @@ jobs:
           php-version: ${{ matrix.version }}
           arch: ${{ matrix.arch }}
           ts: ${{ matrix.ts }}
+          libs: libmemcached,zlib
           args: --enable-memcached --enable-memcached-session --enable-memcached-json
           run-tests: 'false'
