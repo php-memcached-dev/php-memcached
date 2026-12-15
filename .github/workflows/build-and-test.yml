@@ -3,20 +3,58 @@ name: Test on Ubuntu
 on: [push, pull_request]
 
 jobs:
+  libmemcached:
+    runs-on: ubuntu-latest
+    env:
+      LIBMEMCACHED_REF: 54f10c82412b5ff6f8a7996573780d35c25b2ddb # 1.2.0
+      CMAKE_ARGS: -DCMAKE_BUILD_TYPE=Release -DENABLE_SASL=ON -DCMAKE_INSTALL_PREFIX=/tmp/libmemcached -DCMAKE_INSTALL_LIBDIR=lib
+    steps:
+      - name: Identify build environment
+        id: toolchain
+        run: echo "id=$ImageOS-gcc-$(g++ -dumpfullversion)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: libmemcached.tar.gz
+          key: libmemcached-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ env.LIBMEMCACHED_REF }}-${{ env.CMAKE_ARGS }}
+      - uses: actions/checkout@v7
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          repository: awesomized/libmemcached
+          ref: ${{ env.LIBMEMCACHED_REF }}
+      - name: Build libmemcached-awesome with SASL
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install bison flex libsasl2-dev
+          read -ra options <<< "$CMAKE_ARGS"
+          cmake -S . -B build "${options[@]}"
+          cmake --build build --parallel 4
+          cmake --install build
+          # Preserve the shared library symlinks across jobs.
+          tar -C /tmp -czf libmemcached.tar.gz libmemcached
+      - uses: actions/upload-artifact@v7
+        with:
+          name: libmemcached
+          path: libmemcached.tar.gz
+
   build:
+    needs: libmemcached
     runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.experimental }}
+    env:
+      LD_LIBRARY_PATH: /tmp/libmemcached/lib
     strategy:
       fail-fast: false
       matrix:
-        php: ['7.0', '7.1', '7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+        php: ['7.0', '7.1', '7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
         experimental: [false]
         include:
-          - php: '8.6'
+          - php: 'master'
             experimental: true
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           submodules: true
       - name: Install PHP ${{ matrix.php }}
@@ -27,9 +65,11 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install cmake memcached libsasl2-dev sasl2-bin zlib1g-dev
-      - name: Install libmemcached-dev
-        run: sudo apt-get install libmemcached-dev
+          sudo apt-get install memcached libsasl2-dev sasl2-bin zlib1g-dev
+      - uses: actions/download-artifact@v8
+        with:
+          name: libmemcached
+      - run: tar -C /tmp -xzf libmemcached.tar.gz
       - name: Start memcached daemons
         run: |
           export SASL_CONF_PATH="/tmp/sasl2"
@@ -53,13 +93,16 @@ jobs:
       - name: Build extension
         run: |
           phpize
-          ./configure \
+          # PHP 7.0-7.3 use $SED before detecting it when adding a custom include path.
+          SED="sed" ./configure \
+            --with-libmemcached-dir=/tmp/libmemcached \
             --enable-memcached-protocol=no \
             --enable-memcached-sasl \
             --enable-memcached-json \
             --enable-memcached-msgpack \
             --enable-memcached-igbinary
           make
+          php -d extension=modules/memcached.so --ri memcached | grep -Fx 'libmemcached-awesome version => 1.2.0'
           sudo make install
       - name: Create test configuration
         run: |
@@ -78,7 +121,8 @@ jobs:
         run: |
           export NO_INTERACTION=1
           export REPORT_EXIT_STATUS=1
-          export TEST_PHP_EXECUTABLE=$(which php)
+          TEST_PHP_EXECUTABLE=$(command -v php)
+          export TEST_PHP_EXECUTABLE
 
           # We have one xfail test, we run it separately
           php run-tests.php --show-diff -d extension=modules/memcached.so ./tests/expire.phpt

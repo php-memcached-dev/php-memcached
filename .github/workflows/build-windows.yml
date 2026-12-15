@@ -1,45 +1,82 @@
 name: Build on Windows
 on: [push, pull_request]
 jobs:
-  windows:
-    defaults:
-      run:
-        shell: cmd
+  libmemcached:
+    runs-on: windows-latest
     strategy:
       matrix:
-          arch: [x64, x86]
-          os: [windows-2022]
-          ts: [nts, zts]
-          version: ['8.3', '8.4', '8.5']
-          exclude:
-            - { version: '8.4', arch: x64, ts: zts }
-            - { version: '8.4', arch: x86, ts: nts }
-            - { version: '8.4', arch: x86, ts: zts }
-    runs-on: windows-latest
+        arch: [x64, x86]
+    env:
+      LIBMEMCACHED_REF: 54f10c82412b5ff6f8a7996573780d35c25b2ddb # 1.2.0
+      CMAKE_ARGS: -A ${{ matrix.arch == 'x86' && 'Win32' || 'x64' }} -DCMAKE_INSTALL_LIBDIR=lib
+      BUILD_CONFIG: Release
     steps:
-      - name: Checkout memcached
-        uses: actions/checkout@v5
-      - name: Setup PHP
-        id: setup-php
-        uses: php/setup-php-sdk@v0.11
-        with:
-          version: ${{matrix.version}}
-          arch: ${{matrix.arch}}
-          ts: ${{matrix.ts}}
-          deps: zlib
-          cache: true
-      - name: Fetch libmemcached
+      - name: Identify build environment
+        id: toolchain
         run: |
-          set MEMCACHED_FILENAME=libmemcached-1.1.4-${{steps.setup-php.outputs.vs == 'vs17' && 'vs16' || steps.setup-php.outputs.vs}}-${{matrix.arch}}.zip
-          curl -OLs https://downloads.php.net/~windows/pecl/deps/%MEMCACHED_FILENAME% && 7z x %MEMCACHED_FILENAME% -o..\deps
-      - name: Enable Developer Command Prompt
-        uses: ilammy/msvc-dev-cmd@v1
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $version = (Get-Content "$vs\VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt" -Raw).Trim()
+          "id=$env:ImageOS-msvc-$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/cache@v6
+        id: cache
         with:
-          arch: ${{matrix.arch}}
-          toolset: ${{steps.setup-php.outputs.toolset}}
-      - name: phpize
-        run: phpize
-      - name: configure
-        run: configure --enable-memcached --enable-memcached-session --enable-memcached-json --with-prefix=${{steps.setup-php.outputs.prefix}}
-      - name: make
-        run: nmake
+          path: deps
+          key: libmemcached-${{ runner.os }}-${{ matrix.arch }}-${{ steps.toolchain.outputs.id }}-${{ env.LIBMEMCACHED_REF }}-${{ env.BUILD_CONFIG }}-${{ env.CMAKE_ARGS }}
+      - uses: actions/checkout@v7
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          repository: awesomized/libmemcached
+          ref: ${{ env.LIBMEMCACHED_REF }}
+      - uses: msys2/setup-msys2@v2
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          release: false
+          install: bison flex
+      - name: Build libmemcached-awesome
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          $env:PATH += ";C:\msys64\usr\bin"
+          $options = $env:CMAKE_ARGS.Split(' ')
+          cmake -S . -B build @options
+          cmake --build build --config $env:BUILD_CONFIG --parallel 4
+          cmake --install build --config $env:BUILD_CONFIG --prefix "$PWD/deps"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: libmemcached-${{ matrix.arch }}
+          path: deps
+
+  windows:
+    needs: libmemcached
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86]
+        ts: [nts, ts]
+        version: ['8.3', '8.4', '8.5', '8.6']
+        # Keep full endpoint coverage and sample middle versions with x64 NTS.
+        exclude:
+          - { version: '8.4', arch: x64, ts: ts }
+          - { version: '8.4', arch: x86, ts: nts }
+          - { version: '8.4', arch: x86, ts: ts }
+          - { version: '8.5', arch: x64, ts: ts }
+          - { version: '8.5', arch: x86, ts: nts }
+          - { version: '8.5', arch: x86, ts: ts }
+    steps:
+      - uses: actions/checkout@v7
+      # php-windows-builder configures the extension in build/<id> and searches ../deps.
+      - uses: actions/download-artifact@v8
+        with:
+          name: libmemcached-${{ matrix.arch }}
+          path: build/deps
+      - name: Build memcached
+        uses: php/php-windows-builder/extension@1.10.0
+        with:
+          # The builder embeds the ref in filenames; branch and PR refs can contain slashes.
+          extension-ref: ${{ github.sha }}
+          php-version: ${{ matrix.version }}
+          arch: ${{ matrix.arch }}
+          ts: ${{ matrix.ts }}
+          libs: zlib
+          args: --enable-memcached --enable-memcached-session --enable-memcached-json
+          run-tests: 'false'
