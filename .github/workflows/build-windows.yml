@@ -6,21 +6,40 @@ jobs:
     strategy:
       matrix:
         arch: [x64, x86]
+    env:
+      LIBMEMCACHED_REF: 54f10c82412b5ff6f8a7996573780d35c25b2ddb # 1.2.0
+      CMAKE_ARGS: -A ${{ matrix.arch == 'x86' && 'Win32' || 'x64' }} -DCMAKE_INSTALL_LIBDIR=lib
+      BUILD_CONFIG: Release
     steps:
+      - name: Identify build environment
+        id: toolchain
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $version = (Get-Content "$vs\VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt" -Raw).Trim()
+          "id=$env:ImageOS-msvc-$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: deps
+          key: libmemcached-${{ runner.os }}-${{ matrix.arch }}-${{ steps.toolchain.outputs.id }}-${{ env.LIBMEMCACHED_REF }}-${{ env.BUILD_CONFIG }}-${{ env.CMAKE_ARGS }}
       - uses: actions/checkout@v7
+        if: steps.cache.outputs.cache-hit != 'true'
         with:
           repository: awesomized/libmemcached
-          ref: 54f10c82412b5ff6f8a7996573780d35c25b2ddb # 1.2.0
+          ref: ${{ env.LIBMEMCACHED_REF }}
       - uses: msys2/setup-msys2@v2
+        if: steps.cache.outputs.cache-hit != 'true'
         with:
           release: false
           install: bison flex
       - name: Build libmemcached-awesome
+        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           $env:PATH += ";C:\msys64\usr\bin"
-          cmake -S . -B build -A ${{ matrix.arch == 'x86' && 'Win32' || 'x64' }} -DCMAKE_INSTALL_LIBDIR=lib
-          cmake --build build --config Release --parallel 4
-          cmake --install build --config Release --prefix "$PWD/deps"
+          $options = $env:CMAKE_ARGS.Split(' ')
+          cmake -S . -B build @options
+          cmake --build build --config $env:BUILD_CONFIG --parallel 4
+          cmake --install build --config $env:BUILD_CONFIG --prefix "$PWD/deps"
       - uses: actions/upload-artifact@v7
         with:
           name: libmemcached-${{ matrix.arch }}

@@ -5,17 +5,30 @@ on: [push, pull_request]
 jobs:
   libmemcached:
     runs-on: ubuntu-latest
+    env:
+      LIBMEMCACHED_REF: 54f10c82412b5ff6f8a7996573780d35c25b2ddb # 1.2.0
+      CMAKE_ARGS: -DCMAKE_BUILD_TYPE=Release -DENABLE_SASL=ON -DCMAKE_INSTALL_PREFIX=/tmp/libmemcached -DCMAKE_INSTALL_LIBDIR=lib
     steps:
+      - name: Identify build environment
+        id: toolchain
+        run: echo "id=$ImageOS-gcc-$(g++ -dumpfullversion)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: libmemcached.tar.gz
+          key: libmemcached-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ env.LIBMEMCACHED_REF }}-${{ env.CMAKE_ARGS }}
       - uses: actions/checkout@v7
+        if: steps.cache.outputs.cache-hit != 'true'
         with:
           repository: awesomized/libmemcached
-          ref: 54f10c82412b5ff6f8a7996573780d35c25b2ddb # 1.2.0
+          ref: ${{ env.LIBMEMCACHED_REF }}
       - name: Build libmemcached-awesome with SASL
+        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install bison flex libsasl2-dev
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_SASL=ON \
-            -DCMAKE_INSTALL_PREFIX=/tmp/libmemcached -DCMAKE_INSTALL_LIBDIR=lib
+          read -ra options <<< "$CMAKE_ARGS"
+          cmake -S . -B build "${options[@]}"
           cmake --build build --parallel 4
           cmake --install build
           # Preserve the shared library symlinks across jobs.
@@ -76,7 +89,7 @@ jobs:
         run: |
           phpize
           # PHP 7.0-7.3 use $SED before detecting it when adding a custom include path.
-          SED=sed ./configure \
+          SED="sed" ./configure \
             --with-libmemcached-dir=/tmp/libmemcached \
             --enable-memcached-protocol=no \
             --enable-memcached-sasl \
@@ -103,7 +116,8 @@ jobs:
         run: |
           export NO_INTERACTION=1
           export REPORT_EXIT_STATUS=1
-          export TEST_PHP_EXECUTABLE=$(which php)
+          TEST_PHP_EXECUTABLE=$(command -v php)
+          export TEST_PHP_EXECUTABLE
 
           # We have one xfail test, we run it separately
           php run-tests.php --show-diff -d extension=modules/memcached.so ./tests/expire.phpt
