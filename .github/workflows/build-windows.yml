@@ -54,10 +54,14 @@ jobs:
         arch: [x64, x86]
         ts: [nts, ts]
         version: ['8.3', '8.4', '8.5', '8.6']
+        # Keep full endpoint coverage and sample middle versions with x64 NTS.
         exclude:
           - { version: '8.4', arch: x64, ts: ts }
           - { version: '8.4', arch: x86, ts: nts }
           - { version: '8.4', arch: x86, ts: ts }
+          - { version: '8.5', arch: x64, ts: ts }
+          - { version: '8.5', arch: x86, ts: nts }
+          - { version: '8.5', arch: x86, ts: ts }
     steps:
       - uses: actions/checkout@v7
       # php-windows-builder configures the extension in build/<id> and searches ../deps.
