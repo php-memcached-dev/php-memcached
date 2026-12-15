@@ -75,7 +75,8 @@ jobs:
       - name: Build extension
         run: |
           phpize
-          ./configure \
+          # PHP 7.0-7.3 use $SED before detecting it when adding a custom include path.
+          SED=sed ./configure \
             --with-libmemcached-dir=/tmp/libmemcached \
             --enable-memcached-protocol=no \
             --enable-memcached-sasl \
