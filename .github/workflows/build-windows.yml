@@ -8,9 +8,8 @@ jobs:
     strategy:
       matrix:
           arch: [x64, x86]
-          os: [windows-2022]
           ts: [nts, zts]
-          version: ['8.3', '8.4', '8.5']
+          version: ['8.3', '8.4', '8.5', '8.6']
           exclude:
             - { version: '8.4', arch: x64, ts: zts }
             - { version: '8.4', arch: x86, ts: nts }
@@ -21,7 +20,7 @@ jobs:
         uses: actions/checkout@v5
       - name: Setup PHP
         id: setup-php
-        uses: php/setup-php-sdk@v0.11
+        uses: php/setup-php-sdk@v0.12
         with:
           version: ${{matrix.version}}
           arch: ${{matrix.arch}}
