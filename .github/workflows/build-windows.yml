@@ -7,7 +7,7 @@ jobs:
       matrix:
         arch: [x64, x86]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           repository: awesomized/libmemcached
           ref: 54f10c82412b5ff6f8a7996573780d35c25b2ddb # 1.2.0
@@ -21,7 +21,7 @@ jobs:
           cmake -S . -B build -A ${{ matrix.arch == 'x86' && 'Win32' || 'x64' }} -DCMAKE_INSTALL_LIBDIR=lib
           cmake --build build --config Release --parallel 4
           cmake --install build --config Release --prefix "$PWD/deps"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: libmemcached-${{ matrix.arch }}
           path: deps
@@ -40,9 +40,9 @@ jobs:
           - { version: '8.4', arch: x86, ts: nts }
           - { version: '8.4', arch: x86, ts: ts }
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # php-windows-builder configures the extension in build/<id> and searches ../deps.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: libmemcached-${{ matrix.arch }}
           path: build/deps
