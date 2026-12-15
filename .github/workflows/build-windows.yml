@@ -17,6 +17,8 @@ jobs:
       - name: Build memcached
         uses: php/php-windows-builder/extension@1.10.0
         with:
+          # The builder embeds the ref in filenames; branch and PR refs can contain slashes.
+          extension-ref: ${{ github.sha }}
           php-version: ${{ matrix.version }}
           arch: ${{ matrix.arch }}
           ts: ${{ matrix.ts }}
