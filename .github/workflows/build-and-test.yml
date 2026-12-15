@@ -3,8 +3,33 @@ name: Test on Ubuntu
 on: [push, pull_request]
 
 jobs:
-  build:
+  libmemcached:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: awesomized/libmemcached
+          ref: 54f10c82412b5ff6f8a7996573780d35c25b2ddb # 1.2.0
+      - name: Build libmemcached-awesome with SASL
+        run: |
+          sudo apt-get update
+          sudo apt-get install bison flex libsasl2-dev
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_SASL=ON \
+            -DCMAKE_INSTALL_PREFIX=/tmp/libmemcached -DCMAKE_INSTALL_LIBDIR=lib
+          cmake --build build --parallel 4
+          cmake --install build
+          # Preserve the shared library symlinks across jobs.
+          tar -C /tmp -czf libmemcached.tar.gz libmemcached
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libmemcached
+          path: libmemcached.tar.gz
+
+  build:
+    needs: libmemcached
+    runs-on: ubuntu-latest
+    env:
+      LD_LIBRARY_PATH: /tmp/libmemcached/lib
     strategy:
       fail-fast: false
       matrix:
@@ -22,9 +47,11 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install cmake memcached libsasl2-dev sasl2-bin zlib1g-dev
-      - name: Install libmemcached-dev
-        run: sudo apt-get install libmemcached-dev
+          sudo apt-get install memcached libsasl2-dev sasl2-bin zlib1g-dev
+      - uses: actions/download-artifact@v4
+        with:
+          name: libmemcached
+      - run: tar -C /tmp -xzf libmemcached.tar.gz
       - name: Start memcached daemons
         run: |
           export SASL_CONF_PATH="/tmp/sasl2"
@@ -49,12 +76,14 @@ jobs:
         run: |
           phpize
           ./configure \
+            --with-libmemcached-dir=/tmp/libmemcached \
             --enable-memcached-protocol=no \
             --enable-memcached-sasl \
             --enable-memcached-json \
             --enable-memcached-msgpack \
             --enable-memcached-igbinary
           make
+          php -d extension=modules/memcached.so --ri memcached | grep -Fx 'libmemcached-awesome version => 1.2.0'
           sudo make install
       - name: Create test configuration
         run: |

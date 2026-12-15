@@ -1,7 +1,33 @@
 name: Build on Windows
 on: [push, pull_request]
 jobs:
+  libmemcached:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        arch: [x64, x86]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: awesomized/libmemcached
+          ref: 54f10c82412b5ff6f8a7996573780d35c25b2ddb # 1.2.0
+      - uses: msys2/setup-msys2@v2
+        with:
+          release: false
+          install: bison flex
+      - name: Build libmemcached-awesome
+        run: |
+          $env:PATH += ";C:\msys64\usr\bin"
+          cmake -S . -B build -A ${{ matrix.arch == 'x86' && 'Win32' || 'x64' }} -DCMAKE_INSTALL_LIBDIR=lib
+          cmake --build build --config Release --parallel 4
+          cmake --install build --config Release --prefix "$PWD/deps"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libmemcached-${{ matrix.arch }}
+          path: deps
+
   windows:
+    needs: libmemcached
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -14,6 +40,12 @@ jobs:
           - { version: '8.4', arch: x86, ts: nts }
           - { version: '8.4', arch: x86, ts: ts }
     steps:
+      - uses: actions/checkout@v5
+      # php-windows-builder configures the extension in build/<id> and searches ../deps.
+      - uses: actions/download-artifact@v4
+        with:
+          name: libmemcached-${{ matrix.arch }}
+          path: build/deps
       - name: Build memcached
         uses: php/php-windows-builder/extension@1.10.0
         with:
@@ -22,6 +54,6 @@ jobs:
           php-version: ${{ matrix.version }}
           arch: ${{ matrix.arch }}
           ts: ${{ matrix.ts }}
-          libs: libmemcached,zlib
+          libs: zlib
           args: --enable-memcached --enable-memcached-session --enable-memcached-json
           run-tests: 'false'
