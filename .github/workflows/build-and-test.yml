@@ -41,13 +41,17 @@ jobs:
   build:
     needs: libmemcached
     runs-on: ubuntu-latest
-    continue-on-error: ${{ matrix.php == 'master' }}
+    continue-on-error: ${{ matrix.experimental }}
     env:
       LD_LIBRARY_PATH: /tmp/libmemcached/lib
     strategy:
       fail-fast: false
       matrix:
-        php: ['7.0', '7.1', '7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6', 'master']
+        php: ['7.0', '7.1', '7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
+        experimental: [false]
+        include:
+          - php: 'master'
+            experimental: true
     steps:
       - name: Checkout
         uses: actions/checkout@v7
