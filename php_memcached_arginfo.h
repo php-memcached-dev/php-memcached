@@ -1,5 +1,9 @@
-/* This is a generated file, edit the .stub.php file instead.
+/* This is a generated file, edit php_memcached.stub.php instead.
  * Stub hash: 75604abd7f58655a9ebda6f0ea579840311c1f08 */
+
+#if defined(HAVE_MEMCACHED_SASL)
+#include "zend_attributes.h"
+#endif
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Memcached___construct, 0, 0, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, persistent_id, IS_STRING, 1, "null")
@@ -257,15 +261,12 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_MemcachedServer_run, 0, 1, _IS_BOOL, 0)
 	ZEND_ARG_TYPE_INFO(0, address, IS_STRING, 0)
 ZEND_END_ARG_INFO()
-#endif
 
-#if defined(HAVE_MEMCACHED_PROTOCOL)
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_MemcachedServer_on, 0, 2, _IS_BOOL, 0)
 	ZEND_ARG_TYPE_INFO(0, event, IS_LONG, 0)
 	ZEND_ARG_TYPE_INFO(0, callback, IS_CALLABLE, 0)
 ZEND_END_ARG_INFO()
 #endif
-
 
 ZEND_METHOD(Memcached, __construct);
 ZEND_METHOD(Memcached, getResultCode);
@@ -332,11 +333,8 @@ ZEND_METHOD(Memcached, isPristine);
 ZEND_METHOD(Memcached, checkKey);
 #if defined(HAVE_MEMCACHED_PROTOCOL)
 ZEND_METHOD(MemcachedServer, run);
-#endif
-#if defined(HAVE_MEMCACHED_PROTOCOL)
 ZEND_METHOD(MemcachedServer, on);
 #endif
-
 
 static const zend_function_entry class_Memcached_methods[] = {
 	ZEND_ME(Memcached, __construct, arginfo_class_Memcached___construct, ZEND_ACC_PUBLIC)
@@ -405,7 +403,6 @@ static const zend_function_entry class_Memcached_methods[] = {
 	ZEND_FE_END
 };
 
-
 #if defined(HAVE_MEMCACHED_PROTOCOL)
 static const zend_function_entry class_MemcachedServer_methods[] = {
 	ZEND_ME(MemcachedServer, run, arginfo_class_MemcachedServer_run, ZEND_ACC_PUBLIC)
@@ -419,13 +416,17 @@ static zend_class_entry *register_class_Memcached(void)
 	zend_class_entry ce, *class_entry;
 
 	INIT_CLASS_ENTRY(ce, "Memcached", class_Memcached_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, 0);
+#else
 	class_entry = zend_register_internal_class_ex(&ce, NULL);
-#if (PHP_VERSION_ID >= 80200)
+#endif
 
 #if defined(HAVE_MEMCACHED_SASL)
 
-	zend_add_parameter_attribute(zend_hash_str_find_ptr(&class_entry->function_table, "setsaslauthdata", sizeof("setsaslauthdata") - 1), 1, ZSTR_KNOWN(ZEND_STR_SENSITIVEPARAMETER), 0);
-#endif
+	zend_string *attribute_name_SensitiveParameter_func_setsaslauthdata_arg1_0 = zend_string_init_interned("SensitiveParameter", sizeof("SensitiveParameter") - 1, true);
+	zend_add_parameter_attribute(zend_hash_str_find_ptr(&class_entry->function_table, "setsaslauthdata", sizeof("setsaslauthdata") - 1), 1, attribute_name_SensitiveParameter_func_setsaslauthdata_arg1_0, 0);
+	zend_string_release_ex(attribute_name_SensitiveParameter_func_setsaslauthdata_arg1_0, true);
 #endif
 
 	return class_entry;
@@ -437,7 +438,11 @@ static zend_class_entry *register_class_MemcachedServer(void)
 	zend_class_entry ce, *class_entry;
 
 	INIT_CLASS_ENTRY(ce, "MemcachedServer", class_MemcachedServer_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, 0);
+#else
 	class_entry = zend_register_internal_class_ex(&ce, NULL);
+#endif
 
 	return class_entry;
 }

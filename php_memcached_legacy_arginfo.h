@@ -1,4 +1,4 @@
-/* This is a generated file, edit the .stub.php file instead.
+/* This is a generated file, edit php_memcached.stub.php instead.
  * Stub hash: 75604abd7f58655a9ebda6f0ea579840311c1f08 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Memcached___construct, 0, 0, 0)
@@ -26,25 +26,25 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Memcached_getByKey, 0, 0, 2)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Memcached_getMulti, 0, 0, 1)
-	ZEND_ARG_INFO(0, keys)
+	ZEND_ARG_ARRAY_INFO(0, keys, 0)
 	ZEND_ARG_INFO(0, get_flags)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Memcached_getMultiByKey, 0, 0, 2)
 	ZEND_ARG_INFO(0, server_key)
-	ZEND_ARG_INFO(0, keys)
+	ZEND_ARG_ARRAY_INFO(0, keys, 0)
 	ZEND_ARG_INFO(0, get_flags)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Memcached_getDelayed, 0, 0, 1)
-	ZEND_ARG_INFO(0, keys)
+	ZEND_ARG_ARRAY_INFO(0, keys, 0)
 	ZEND_ARG_INFO(0, with_cas)
 	ZEND_ARG_INFO(0, value_cb)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Memcached_getDelayedByKey, 0, 0, 2)
 	ZEND_ARG_INFO(0, server_key)
-	ZEND_ARG_INFO(0, keys)
+	ZEND_ARG_ARRAY_INFO(0, keys, 0)
 	ZEND_ARG_INFO(0, with_cas)
 	ZEND_ARG_INFO(0, value_cb)
 ZEND_END_ARG_INFO()
@@ -78,13 +78,13 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Memcached_touchByKey, 0, 0, 2)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Memcached_setMulti, 0, 0, 1)
-	ZEND_ARG_INFO(0, items)
+	ZEND_ARG_ARRAY_INFO(0, items, 0)
 	ZEND_ARG_INFO(0, expiration)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Memcached_setMultiByKey, 0, 0, 2)
 	ZEND_ARG_INFO(0, server_key)
-	ZEND_ARG_INFO(0, items)
+	ZEND_ARG_ARRAY_INFO(0, items, 0)
 	ZEND_ARG_INFO(0, expiration)
 ZEND_END_ARG_INFO()
 
@@ -174,7 +174,7 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Memcached_addServer, 0, 0, 2)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Memcached_addServers, 0, 0, 1)
-	ZEND_ARG_INFO(0, servers)
+	ZEND_ARG_ARRAY_INFO(0, servers, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Memcached_getServerList arginfo_class_Memcached_getResultCode
@@ -253,15 +253,12 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_MemcachedServer_run, 0, 0, 1)
 	ZEND_ARG_INFO(0, address)
 ZEND_END_ARG_INFO()
-#endif
 
-#if defined(HAVE_MEMCACHED_PROTOCOL)
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_MemcachedServer_on, 0, 0, 2)
 	ZEND_ARG_INFO(0, event)
 	ZEND_ARG_INFO(0, callback)
 ZEND_END_ARG_INFO()
 #endif
-
 
 ZEND_METHOD(Memcached, __construct);
 ZEND_METHOD(Memcached, getResultCode);
@@ -328,11 +325,8 @@ ZEND_METHOD(Memcached, isPristine);
 ZEND_METHOD(Memcached, checkKey);
 #if defined(HAVE_MEMCACHED_PROTOCOL)
 ZEND_METHOD(MemcachedServer, run);
-#endif
-#if defined(HAVE_MEMCACHED_PROTOCOL)
 ZEND_METHOD(MemcachedServer, on);
 #endif
-
 
 static const zend_function_entry class_Memcached_methods[] = {
 	ZEND_ME(Memcached, __construct, arginfo_class_Memcached___construct, ZEND_ACC_PUBLIC)
@@ -401,7 +395,6 @@ static const zend_function_entry class_Memcached_methods[] = {
 	ZEND_FE_END
 };
 
-
 #if defined(HAVE_MEMCACHED_PROTOCOL)
 static const zend_function_entry class_MemcachedServer_methods[] = {
 	ZEND_ME(MemcachedServer, run, arginfo_class_MemcachedServer_run, ZEND_ACC_PUBLIC)
@@ -415,7 +408,11 @@ static zend_class_entry *register_class_Memcached(void)
 	zend_class_entry ce, *class_entry;
 
 	INIT_CLASS_ENTRY(ce, "Memcached", class_Memcached_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, 0);
+#else
 	class_entry = zend_register_internal_class_ex(&ce, NULL);
+#endif
 
 	return class_entry;
 }
@@ -426,7 +423,11 @@ static zend_class_entry *register_class_MemcachedServer(void)
 	zend_class_entry ce, *class_entry;
 
 	INIT_CLASS_ENTRY(ce, "MemcachedServer", class_MemcachedServer_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, 0);
+#else
 	class_entry = zend_register_internal_class_ex(&ce, NULL);
+#endif
 
 	return class_entry;
 }
