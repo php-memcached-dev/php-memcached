@@ -112,6 +112,7 @@ http://pear.php.net/dtd/package-2.0.xsd">
     <file role='test' name='gh_77.phpt'/>
     <file role='test' name='gh_90.phpt'/>
     <file role='test' name='gh_500.phpt'/>
+    <file role='test' name='gh_464.phpt'/>
     <file role='test' name='invoke_callback.phpt'/>
     <file role='test' name='invoke_callback_2.phpt'/>
     <file role='test' name='invoke_callback_twice.phpt'/>
@@ -125,7 +126,6 @@ http://pear.php.net/dtd/package-2.0.xsd">
     <file role='test' name='session_badconf_locktime.phpt'/>
     <file role='test' name='session_badconf_persistent.phpt'/>
     <file role='test' name='session_badconf_prefix.phpt'/>
-    <file role='test' name='session_badconf_servers.phpt'/>
     <file role='test' name='session_badconf_servers-php72.phpt'/>
     <file role='test' name='session_basic.phpt'/>
     <file role='test' name='session_basic2.phpt'/>
@@ -174,7 +174,6 @@ http://pear.php.net/dtd/package-2.0.xsd">
     <file role='test' name='getserverbykey.phpt'/>
     <file role='test' name='gh_155.phpt'/>
     <file role='test' name='get_flags.phpt'/>
-    <file role='test' name='session_lock.phpt'/>
     <file role='test' name='session_lazy_warning.phpt'/>
     <file role='test' name='session_regenerate.phpt'/>
     <file role='test' name='stats.phpt'/>
@@ -192,7 +191,7 @@ http://pear.php.net/dtd/package-2.0.xsd">
  <dependencies>
   <required>
    <php>
-    <min>7.0.0</min>
+    <min>7.2.0</min>
    </php>
    <pearinstaller>
     <min>1.4.0b1</min>
