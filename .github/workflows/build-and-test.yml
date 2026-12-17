@@ -61,7 +61,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: none, json, igbinary, msgpack
+          extensions: none, json, igbinary, msgpack, tokenizer
       - name: Install dependencies
         run: |
           sudo apt-get update
@@ -90,7 +90,7 @@ jobs:
 
           # Run memcached on port 11212 with SASL support
           memcached -S -d -p 11212
-      - name: Build extension
+      - name: Configure extension
         run: |
           phpize
           # PHP 7.0-7.3 use $SED before detecting it when adding a custom include path.
@@ -101,6 +101,17 @@ jobs:
             --enable-memcached-json \
             --enable-memcached-msgpack \
             --enable-memcached-igbinary
+      - name: Check generated arginfo
+        if: matrix.php == '8.6'
+        run: |
+          make regenerate-arginfo
+          headers=(php_memcached_arginfo.h php_memcached_legacy_arginfo.h)
+          if ! git ls-files --error-unmatch "${headers[@]}" || ! git diff --exit-code -- "${headers[@]}"; then
+            echo "::error::Run make regenerate-arginfo with PHP 8.6 and commit both generated headers."
+            exit 1
+          fi
+      - name: Build extension
+        run: |
           make
           php -d extension=modules/memcached.so --ri memcached | grep -Fx 'libmemcached-awesome version => 1.2.0'
           sudo make install

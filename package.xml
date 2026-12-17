@@ -63,6 +63,7 @@ http://pear.php.net/dtd/package-2.0.xsd">
    <file role='doc' name='fastlz/LICENSE'/>
    <file role='src' name='config.m4'/>
    <file role='src' name='config.w32'/>
+   <file role='src' name='Makefile.frag'/>
    <file role='src' name='php_memcached.c'/>
    <file role='src' name='php_memcached.h'/>
    <file role='src' name='php_memcached.stub.php'/>
@@ -111,6 +112,7 @@ http://pear.php.net/dtd/package-2.0.xsd">
     <file role='test' name='gh_77.phpt'/>
     <file role='test' name='gh_90.phpt'/>
     <file role='test' name='gh_500.phpt'/>
+    <file role='test' name='gh_464.phpt'/>
     <file role='test' name='invoke_callback.phpt'/>
     <file role='test' name='invoke_callback_2.phpt'/>
     <file role='test' name='invoke_callback_twice.phpt'/>

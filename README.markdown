@@ -19,6 +19,19 @@ Building
     $ make
     $ make test
 
+Regenerating arginfo
+--------------------
+
+After editing `php_memcached.stub.php`, run `phpize` and `./configure` with
+PHP 8.6, then `make regenerate-arginfo` with the tokenizer extension enabled.
+Commit both `php_memcached_arginfo.h` and `php_memcached_legacy_arginfo.h`.
+CI uses PHP 8.6 because the generator output varies between PHP versions.
+The target restores the `array` parameter types that memcached 3.1.x declared
+on PHP 7 for `addServers()`, `getMulti()`, `getMultiByKey()`, `getDelayed()`,
+`getDelayedByKey()`, `setMulti()` and `setMultiByKey()`. On PHP 7.0 and 7.1,
+subclasses overriding these methods must also declare those parameters as
+`array`; PHP 7.2 and later allow an untyped override.
+
 Dependencies
 ------------
 
