@@ -27,11 +27,6 @@ After editing `php_memcached.stub.php`, run `phpize` and `./configure`, then
 `php_memcached_arginfo.h` and `php_memcached_legacy_arginfo.h`. The generator
 output varies between PHP versions, so CI fails if regenerating with the PHP
 version it uses changes either header.
-The target restores the `array` parameter types that memcached 3.1.x declared
-on PHP 7 for `addServers()`, `getMulti()`, `getMultiByKey()`, `getDelayed()`,
-`getDelayedByKey()`, `setMulti()` and `setMultiByKey()`. On PHP 7.0 and 7.1,
-subclasses overriding these methods must also declare those parameters as
-`array`; PHP 7.2 and later allow an untyped override.
 
 Dependencies
 ------------
