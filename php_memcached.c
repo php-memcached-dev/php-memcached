@@ -3777,14 +3777,41 @@ zend_string *s_decompress_value (const char *payload, size_t payload_len, uint32
 
 #ifdef HAVE_ZSTD_H
 	if (is_zstd) {
-		unsigned long long frame_length = ZSTD_getFrameContentSize(payload, payload_len);
-		if (frame_length == ZSTD_CONTENTSIZE_ERROR) {
-			php_error_docref(NULL, E_WARNING, "value was not compressed by zstd");
-			return NULL;
-		} else if (frame_length == ZSTD_CONTENTSIZE_UNKNOWN) {
-			php_error_docref(NULL, E_WARNING, "zstd streaming decompression not supported");
-			return NULL;
-		} else if (frame_length != stored_length) {
+		/* ZSTD_decompress() reads every frame, so the content sizes of all
+		 * frames must add up to the stored length. */
+		const char *frame = payload;
+		size_t frame_size, payload_left = payload_len;
+		uint32_t length_left = stored_length;
+
+		do {
+			unsigned long long frame_length = ZSTD_getFrameContentSize(frame, payload_left);
+			if (frame_length == ZSTD_CONTENTSIZE_ERROR) {
+				php_error_docref(NULL, E_WARNING, "value was not compressed by zstd");
+				return NULL;
+			} else if (frame_length == ZSTD_CONTENTSIZE_UNKNOWN) {
+				if (frame == payload) {
+					php_error_docref(NULL, E_WARNING, "zstd streaming decompression not supported");
+					return NULL;
+				}
+				/* The size of a later frame is optional: leave the check to ZSTD_decompress(). */
+				length_left = 0;
+				break;
+			} else if (frame_length > length_left) {
+				php_error_docref(NULL, E_WARNING, "could not decompress value: stored length does not match the compressed data");
+				return NULL;
+			}
+			length_left -= (uint32_t) frame_length;
+
+			frame_size = ZSTD_findFrameCompressedSize(frame, payload_left);
+			if (ZSTD_isError(frame_size)) {
+				php_error_docref(NULL, E_WARNING, "could not decompress value");
+				return NULL;
+			}
+			frame += frame_size;
+			payload_left -= frame_size;
+		} while (payload_left > 0);
+
+		if (length_left > 0) {
 			php_error_docref(NULL, E_WARNING, "could not decompress value: stored length does not match the compressed data");
 			return NULL;
 		}
