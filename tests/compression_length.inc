@@ -38,7 +38,7 @@ function memc_compressed_length_test($m, $name, $type, $value)
 	$m->setOption(Memcached::OPT_COMPRESSION_TYPE, $type);
 	$m->set('length_test', $value);
 	list($flags, $data) = memc_raw_get('length_test');
-	$real = unpack('V', substr($data, 0, 4))[1];
+	$real = unpack('L', substr($data, 0, 4))[1];
 	$body = substr($data, 4);
 
 	$cases = array(
@@ -49,7 +49,7 @@ function memc_compressed_length_test($m, $name, $type, $value)
 		'4 GiB - 1' => 0xFFFFFFFF,
 	);
 	foreach ($cases as $label => $length) {
-		memc_raw_set('length_test', $flags, pack('V', $length) . $body);
+		memc_raw_set('length_test', $flags, pack('L', $length) . $body);
 		error_clear_last();
 		$result = @$m->get('length_test');
 		$error = error_get_last();
