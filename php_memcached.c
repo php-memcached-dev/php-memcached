@@ -288,6 +288,7 @@ static zend_object_handlers memcached_server_object_handlers;
 static zend_class_entry *memcached_server_ce = NULL;
 #endif
 
+static zend_string *memc_key, *memc_value, *memc_cas, *memc_flags;
 static zend_class_entry *memcached_ce = NULL;
 static zend_class_entry *memcached_exception_ce = NULL;
 static zend_object_handlers memcached_object_handlers;
@@ -1731,16 +1732,19 @@ PHP_METHOD(Memcached, getDelayedByKey)
 static
 void s_create_result_array(zend_string *key, zval *value, zval *cas, uint32_t flags, zval *return_value)
 {
-	Z_TRY_ADDREF_P(value);
-	Z_TRY_ADDREF_P(cas);
+	zval key_zv, flags_zv;
+	HashTable *result = Z_ARRVAL_P(return_value);
 
-	add_assoc_str_ex(return_value, ZEND_STRL("key"), zend_string_copy(key));
-	add_assoc_zval_ex(return_value, ZEND_STRL("value"), value);
+	ZVAL_STR_COPY(&key_zv, key);
+	zend_hash_add_new(result, memc_key, &key_zv);
+	Z_TRY_ADDREF_P(value);
+	zend_hash_add_new(result, memc_value, value);
 
 	if (Z_LVAL_P(cas)) {
-		/* BC compatible */
-		add_assoc_zval_ex(return_value, ZEND_STRL("cas"), cas);
-		add_assoc_long_ex(return_value, ZEND_STRL("flags"), MEMC_VAL_GET_USER_FLAGS(flags));
+		Z_TRY_ADDREF_P(cas);
+		zend_hash_add_new(result, memc_cas, cas);
+		ZVAL_LONG(&flags_zv, MEMC_VAL_GET_USER_FLAGS(flags));
+		zend_hash_add_new(result, memc_flags, &flags_zv);
 	}
 }
 
@@ -4403,6 +4407,11 @@ PHP_MINIT_FUNCTION(memcached)
 {
 	zend_class_entry ce;
 
+	memc_key = zend_new_interned_string(zend_string_init(ZEND_STRL("key"), 1));
+	memc_value = zend_new_interned_string(zend_string_init(ZEND_STRL("value"), 1));
+	memc_cas = zend_new_interned_string(zend_string_init(ZEND_STRL("cas"), 1));
+	memc_flags = zend_new_interned_string(zend_string_init(ZEND_STRL("flags"), 1));
+
 	memcpy(&memcached_object_handlers, zend_get_std_object_handlers(), sizeof(zend_object_handlers));
 	memcached_object_handlers.offset    = offsetof(php_memc_object_t, zo);
 	memcached_object_handlers.clone_obj = NULL;
@@ -4447,6 +4456,11 @@ PHP_MSHUTDOWN_FUNCTION(memcached)
 		sasl_done();
 	}
 #endif
+
+	zend_string_release(memc_key);
+	zend_string_release(memc_value);
+	zend_string_release(memc_cas);
+	zend_string_release(memc_flags);
 
 	UNREGISTER_INI_ENTRIES();
 	return SUCCESS;
