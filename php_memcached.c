@@ -1453,7 +1453,9 @@ void s_hash_to_keys(php_memc_keys_t *keys_out, HashTable *hash_in, zend_bool pre
 		zend_string *key = zval_get_string(zv);
 
 		if (preserve_order && return_value) {
-			add_assoc_null_ex(return_value, ZSTR_VAL(key), ZSTR_LEN(key));
+			zval placeholder;
+			ZVAL_NULL(&placeholder);
+			zend_symtable_update(Z_ARRVAL_P(return_value), key, &placeholder);
 		}
 
 		if (ZSTR_LEN(key) > 0 && ZSTR_LEN(key) < MEMCACHED_MAX_KEY) {
