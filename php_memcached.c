@@ -1790,18 +1790,18 @@ static void php_memc_getDelayed_impl(INTERNAL_FUNCTION_PARAMETERS, zend_bool by_
 
 
 	if (by_key) {
-		/* "Sa/|bf!" */
+		/* "Sa|bf!" */
 		ZEND_PARSE_PARAMETERS_START(2, 4)
 		        Z_PARAM_STR(server_key)
-		        Z_PARAM_ARRAY_EX(keys, 0, 1)
+		        Z_PARAM_ARRAY(keys)
 		        Z_PARAM_OPTIONAL
 		        Z_PARAM_BOOL(with_cas)
 		        Z_PARAM_FUNC_EX(fci, fcc, 1, 0)
 		ZEND_PARSE_PARAMETERS_END();
 	} else {
-		/* "a/|bf!" */
+		/* "a|bf!" */
 		ZEND_PARSE_PARAMETERS_START(1, 3)
-		        Z_PARAM_ARRAY_EX(keys, 0, 1)
+		        Z_PARAM_ARRAY(keys)
 		        Z_PARAM_OPTIONAL
 		        Z_PARAM_BOOL(with_cas)
 		        Z_PARAM_FUNC_EX(fci, fcc, 1, 0)
@@ -2330,17 +2330,17 @@ static void php_memc_deleteMulti_impl(INTERNAL_FUNCTION_PARAMETERS, zend_bool by
 	MEMC_METHOD_INIT_VARS;
 
 	if (by_key) {
-		/* "Sa/|l" */
+		/* "Sa|l" */
 		ZEND_PARSE_PARAMETERS_START(2, 3)
 		        Z_PARAM_STR(server_key)
-		        Z_PARAM_ARRAY_EX(entries, 0, 1)
+		        Z_PARAM_ARRAY(entries)
 		        Z_PARAM_OPTIONAL
 		        Z_PARAM_LONG(expiration)
 		ZEND_PARSE_PARAMETERS_END();
 	} else {
-		/* "a/|l" */
+		/* "a|l" */
 		ZEND_PARSE_PARAMETERS_START(1, 2)
-		        Z_PARAM_ARRAY_EX(entries, 0, 1)
+		        Z_PARAM_ARRAY(entries)
 		        Z_PARAM_OPTIONAL
 		        Z_PARAM_LONG(expiration)
 		ZEND_PARSE_PARAMETERS_END();
